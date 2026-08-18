@@ -1,0 +1,10 @@
+{
+  "name": "yandex-music-global-rating-patch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal global LIKE and DISLIKE hotkeys for Yandex Music Desktop",
+  "dependencies": {
+    "@electron/asar": "4.2.0"
+  }
+}
