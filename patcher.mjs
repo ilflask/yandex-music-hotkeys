@@ -122,6 +122,26 @@ const patchRenderer = async (appDir) => {
       alreadyPatched = true;
       continue;
     }
+
+    const desktopActionPattern = /\((?<playback>[A-Za-z_$][\w$]*)=>\{let (?<callback>[A-Za-z_$][\w$]*)=\(0,(?<react>[A-Za-z_$][\w$]*)\.useCallback\)\((?<action>[A-Za-z_$][\w$]*)=>\{switch\(\k<action>\)\{case (?<actions>[A-Za-z_$][\w$]*)\.PLAY:case \k<actions>\.PAUSE:null==\k<playback>\|\|\k<playback>\.togglePause\(\);break;case \k<actions>\.MOVE_BACKWARD:null==\k<playback>\|\|\k<playback>\.moveBackward\(\);break;case \k<actions>\.MOVE_FORWARD:null==\k<playback>\|\|\k<playback>\.moveForward\(\)\}\},\[\k<playback>\]\);\(0,\k<react>\.useEffect\)\(\(\)=>\{var [A-Za-z_$][\w$]*;return null==\([A-Za-z_$][\w$]*=window\.musicDesktop\)\?void 0:[A-Za-z_$][\w$]*\.player\.onAction\(\k<callback>\)\},\[\k<callback>\]\)\}\)\((?<sonata>[A-Za-z_$][\w$]*)\)/;
+    const desktopActionMatch = desktopActionPattern.exec(source);
+    if (desktopActionMatch) {
+      const prefix = source.slice(Math.max(0, desktopActionMatch.index - 40000), desktopActionMatch.index);
+      const stateHookPattern = /sonataState:[A-Za-z_$][\w$]*[^}]*\}=\(0,([A-Za-z_$][\w$]*)\.g\)\(\)/g;
+      let stateHookMatch;
+      let stateHook;
+      while ((stateHookMatch = stateHookPattern.exec(prefix))) stateHook = stateHookMatch[1];
+      if (!stateHook) {
+        throw new Error("Найден обработчик desktop player.onAction, но не найдено состояние текущего трека. app.asar не будет заменён.");
+      }
+
+      const { playback, callback, react, action, actions, sonata } = desktopActionMatch.groups;
+      const replacement = `(${playback}=>{let{sonataState:ymState}=(0,${stateHook}.g)(),${callback}=(0,${react}.useCallback)(async ${action}=>{/* ${RENDERER_MARKER} */switch(${action}){case ${actions}.PLAY:case ${actions}.PAUSE:null==${playback}||${playback}.togglePause();break;case ${actions}.MOVE_BACKWARD:null==${playback}||${playback}.moveBackward();break;case ${actions}.MOVE_FORWARD:null==${playback}||${playback}.moveForward();break;case"LIKE":{let ymMeta=ymState.entityMeta;ymMeta&&!ymMeta.isLiked&&await ymMeta.toggleLike?.();break}case"DISLIKE":{let ymMeta=ymState.entityMeta;ymMeta&&!ymMeta.isDisliked&&await ymMeta.toggleDislike?.();ymMeta&&ymMeta.id===${playback}?.state?.queueState?.currentEntity?.value?.entity?.data?.meta?.id&&${playback}.moveForward();break}}},[${playback},ymState.entityMeta]);(0,${react}.useEffect)(()=>{var e;return null==(e=window.musicDesktop)?void 0:e.player.onAction(${callback})},[${callback}])})(${sonata})`;
+      source = source.slice(0, desktopActionMatch.index) + replacement + source.slice(desktopActionMatch.index + desktopActionMatch[0].length);
+      await fs.writeFile(file, source, "utf8");
+      return true;
+    }
+
     if (!source.includes("PLAYER_ACTION") || !source.includes('case"MOVE_FORWARD"')) continue;
 
     const handlerPattern = /\(([A-Za-z_$][\w$]*)=>\{let ([A-Za-z_$][\w$]*)=\(0,([A-Za-z_$][\w$]*)\.useCallback\)\(\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)=>\{switch\(\5\)\{case"PLAY":case"PAUSE":null==\1\|\|\1\.togglePause\(\);break;case"MOVE_BACKWARD":null==\1\|\|\1\.moveBackward\(\);break;case"MOVE_FORWARD":null==\1\|\|\1\.moveForward\(\)\}\},\[\1\]\);/;

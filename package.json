@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Minimal global LIKE and DISLIKE hotkeys for Yandex Music Desktop",
   "dependencies": {
-    "@electron/asar": "4.2.0"
+    "@electron/asar": "4.2.0",
+    "yandex-music-global-rating-patch": "file:"
   }
 }

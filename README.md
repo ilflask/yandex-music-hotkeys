@@ -42,6 +42,6 @@
 
 ## Техническая основа
 
-Патч использует штатный IPC-канал `PLAYER_ACTION`, уже присутствующий в клиенте 5.115.3, и методы модели текущего трека `toggleLike()`, `toggleDislike()` и плеера `moveForward()`. Имена и семантика сопоставлены с актуальным PulseSync-mod 1.33.5 для Яндекс Музыки 5.115.3.
+Патч поддерживает обработчик IPC `PLAYER_ACTION` из клиента 5.115.3 и подписку `window.musicDesktop.player.onAction` из клиента 5.120.0. В обоих вариантах он вызывает методы модели текущего трека `toggleLike()` и `toggleDislike()`, а для DISLIKE — `moveForward()`. Перед заменой архива установщик проверяет, что нашёл совместимый обработчик.
 
 Исходники для сопоставления: [PulseSync-mod](https://github.com/PulseSync-LLC/PulseSync-mod), [YandexMusicModClient](https://github.com/TheKing-OfTime/YandexMusicModClient).
